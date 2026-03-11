@@ -1,0 +1,78 @@
+name: CI/CD Back and Front
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+jobs:
+  build-back:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 'lts/*'
+
+      - name: build back
+        working-directory: ./back
+        run: npm install
+
+      - name: docker build and tag back
+        run: docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/back:${{ github.sha }} ./back
+
+      - name: login to dockerhub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: push back to dockerhub
+        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/back:${{ github.sha }}
+
+      - name: create github release back
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: back-${{ github.sha }}
+          release_name: Back release ${{ github.sha }}
+
+  build-front:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: setup node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 'lts/*'
+
+      - name: build front
+        working-directory: ./front
+        run: npm install
+
+      - name: docker build and tag front
+        run: docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/front:${{ github.sha }} ./front
+
+      - name: login to dockerhub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: push front to dockerhub
+        run: docker push ${{ secrets.DOCKERHUB_USERNAME }}/front:${{ github.sha }}
+
+      - name: create github release front
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: front-${{ github.sha }}
+          release_name: Front release ${{ github.sha }}
